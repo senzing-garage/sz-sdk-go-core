@@ -7,10 +7,6 @@
 # of profile files, e.g., 'cover_unit.out,cover_integration.out'.
 profile: cover.out
 
-# (optional; but recommended to set)
-# When specified reported file paths will not contain local prefix in the output
-local-prefix: "github.com/org/project"
-
 # Holds coverage thresholds percentages, values should be in range [0-100]
 threshold:
   # (optional; default 0)
@@ -32,12 +28,11 @@ threshold:
 # override rules should be listed in order from specific to more general rules.
 
 override:
-  # Increase coverage threshold to 100% for `foo` package
-  # (default is 80, as configured above in this example)
-  # - threshold: 70
-  #   path: szproduct/szproduct.go
+  # Lower the threshold to 70% for the `szproduct` package and its files
+  # (default is 85, as configured above).
+  # Anchored so it matches only `szproduct/` and its .go files.
   - threshold: 70
-    package: szproduct
+    path: ^szproduct(/[^/]+\.go)?$
 # Holds regexp rules which will exclude matched files or packages
 # from coverage statistics
 #exclude:
