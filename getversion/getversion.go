@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/senzing-garage/go-helpers/wraperror"
 	"github.com/senzing-garage/sz-sdk-go-core/szproduct"
 )
 
@@ -35,8 +36,6 @@ Output
   - An integer in the base-ten form MMmmPP.
 */
 func GetSenzingVersion(ctx context.Context) int {
-	var result int
-
 	szProduct := &szproduct.Szproduct{}
 
 	versionJSON, err := szProduct.GetVersion(ctx)
@@ -44,33 +43,51 @@ func GetSenzingVersion(ctx context.Context) int {
 		panic(err)
 	}
 
-	senzingVersionResponse := SenzingVersionResponse{} //exhaustruct:ignore
-
-	err = json.Unmarshal([]byte(versionJSON), &senzingVersionResponse)
+	result, err := parseSenzingVersion(versionJSON)
 	if err != nil {
 		panic(err)
 	}
 
-	// Parse semantic version string (Major.Minor.Patch)
-	parts := strings.Split(senzingVersionResponse.Version, ".")
-	if len(parts) >= semanticVersionParts {
-		major, err := strconv.Atoi(parts[0])
-		if err != nil {
-			panic(err)
-		}
+	return result
+}
 
-		minor, err := strconv.Atoi(parts[1])
-		if err != nil {
-			panic(err)
-		}
+// ----------------------------------------------------------------------------
+// Private functions
+// ----------------------------------------------------------------------------
 
-		patch, err := strconv.Atoi(parts[2])
-		if err != nil {
-			panic(err)
-		}
+/*
+The parseSenzingVersion function converts the JSON returned by SzProduct.GetVersion()
+into an integer in the form MMmmPP.
+A VERSION with fewer than three dot-separated parts yields 0.
+*/
+func parseSenzingVersion(versionJSON string) (int, error) {
+	senzingVersionResponse := SenzingVersionResponse{} //exhaustruct:ignore
 
-		result = (major * majorMultiplier) + (minor * minorMultiplier) + patch
+	err := json.Unmarshal([]byte(versionJSON), &senzingVersionResponse)
+	if err != nil {
+		return 0, wraperror.Errorf(err, "unable to parse version JSON: %s", versionJSON)
 	}
 
-	return result
+	// Parse semantic version string (Major.Minor.Patch)
+	parts := strings.Split(senzingVersionResponse.Version, ".")
+	if len(parts) < semanticVersionParts {
+		return 0, nil
+	}
+
+	major, err := strconv.Atoi(parts[0])
+	if err != nil {
+		return 0, wraperror.Errorf(err, "invalid major version: %s", parts[0])
+	}
+
+	minor, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return 0, wraperror.Errorf(err, "invalid minor version: %s", parts[1])
+	}
+
+	patch, err := strconv.Atoi(parts[2])
+	if err != nil {
+		return 0, wraperror.Errorf(err, "invalid patch version: %s", parts[2])
+	}
+
+	return (major * majorMultiplier) + (minor * minorMultiplier) + patch, nil
 }

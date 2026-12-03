@@ -155,8 +155,40 @@ func TestSzdiagnostic_GetFeature_nilFeatureID(test *testing.T) {
 	require.JSONEq(test, expectedErr, err.Error())
 }
 
-// PurgeRepository is tested in szdiagnostic_examples_test.go
-// func TestSzdiagnostic_PurgeRepository(test *testing.T) {}
+// Uses the default configuration, as the examples do. Examples build only on
+// Linux, so this keeps PurgeRepository covered on every OS.
+func TestSzdiagnostic_PurgeRepository(test *testing.T) {
+	ctx := test.Context()
+
+	if szDiagnosticSingleton != nil {
+		_ = szDiagnosticSingleton.Destroy(ctx)
+		szDiagnosticSingleton = nil
+	}
+
+	szAbstractFactory := createSzAbstractFactory(ctx)
+	szDiagnostic, err := szAbstractFactory.CreateDiagnostic(ctx)
+	require.NoError(test, err)
+
+	isInitialized := (&szdiagnostic.Szdiagnostic{}).IsInitialized(ctx) //exhaustruct:ignore
+	assert.True(test, isInitialized)
+
+	err = szDiagnostic.PurgeRepository(ctx)
+	printDebug(test, err)
+	require.NoError(test, err)
+
+	require.NoError(test, szDiagnostic.Destroy(ctx))
+	require.NoError(test, szAbstractFactory.Close(ctx))
+
+	// Restore feature 1, which ExampleSzdiagnostic_GetFeature expects.
+	records := []record.Record{
+		truthset.CustomerRecords["1001"],
+	}
+	addRecords(ctx, records)
+	deleteRecords(ctx, records)
+
+	_, err = getTestObject(test).GetFeature(ctx, int64(1))
+	require.NoError(test, err)
+}
 
 // ----------------------------------------------------------------------------
 // Logging and observing
