@@ -178,6 +178,16 @@ func TestSzdiagnostic_PurgeRepository(test *testing.T) {
 
 	require.NoError(test, szDiagnostic.Destroy(ctx))
 	require.NoError(test, szAbstractFactory.Close(ctx))
+
+	// Restore feature 1, which ExampleSzdiagnostic_GetFeature expects.
+	records := []record.Record{
+		truthset.CustomerRecords["1001"],
+	}
+	addRecords(ctx, records)
+	deleteRecords(ctx, records)
+
+	_, err = getTestObject(test).GetFeature(ctx, int64(1))
+	require.NoError(test, err)
 }
 
 // ----------------------------------------------------------------------------
